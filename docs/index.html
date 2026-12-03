@@ -101,6 +101,16 @@
 .go:disabled{opacity:.55;cursor:not-allowed}
 .lstat{font-size:13.5px;color:var(--ink-2)}
 .try{margin:14px 0 0;padding:0;list-style:none;font-size:13.5px;color:var(--ink-2)}
+.how{margin:16px 0 0;padding:0;list-style:none;counter-reset:how;display:grid;gap:16px}
+.how>li{position:relative;padding-left:34px;counter-increment:how;font-size:14px}
+.how>li::before{content:counter(how);position:absolute;left:0;top:0;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--paper,#fff);font:500 12px/1 ui-monospace,monospace}
+.how>li>b{display:block;font-weight:500;color:var(--ink);margin-bottom:8px}
+.how>li>span{display:block;color:var(--ink-2);line-height:1.5}
+.how .talk{margin:0}
+.who{display:flex;flex-wrap:wrap;gap:6px}
+.who button{padding:7px 12px;border-radius:999px;border:1px solid var(--line,#d9d6cf);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.who button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper,#fff)}
+.say{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--wash,#f2f1ec);color:var(--ink);font-size:13.5px;line-height:1.5}
 .try li{padding:3px 0}.try b{color:var(--ink);font-weight:500}
 .exlab{font:500 13px/1.3 var(--sans);margin:22px 0 8px}
 .callv .tx{max-width:none}
@@ -181,13 +191,23 @@
 <section class="desk" id="tool" aria-label="Talk to the agent or read a test conversation">
   <div class="phone">
     <h2>Talk to the agent</h2>
-    <p>Uses your microphone. Calls end after 3 minutes. The clinic, its patients and the schedule are made up.</p>
-    <div class="talk"><button class="go" id="talk" type="button">Talk to the agent</button><span class="lstat" id="lstat" role="status"></span></div>
-    <ul class="try"><li><b>Existing patient:</b> say you are Marcus Bell, born November 23, 1985, and move your follow-up.</li>
-    <li><b>New patient:</b> book a first evaluation at the Eastside clinic.</li>
-    <li><b>Same day:</b> ask to be seen today.</li></ul>
+    <p>The clinic, its patients and the schedule are made up. It uses your microphone, and calls end after 3 minutes.</p>
+    <ol class="how">
+      <li><b>Pick who to be</b>
+        <div class="who" role="group" aria-label="Who to be on the call">
+          <button type="button" aria-pressed="true" data-say="Hi, this is Marcus Bell, born November 23, 1985. I'd like to move my follow-up appointment.">Existing patient</button>
+          <button type="button" aria-pressed="false" data-say="Hi, I'm a new patient. I'd like to book a first evaluation at the Eastside clinic.">New patient</button>
+          <button type="button" aria-pressed="false" data-say="Hi, I'm having a hard week. Is there any way I can be seen today?">Same day</button>
+        </div>
+        <p class="say" id="say">Say: &ldquo;Hi, this is Marcus Bell, born November 23, 1985. I'd like to move my follow-up appointment.&rdquo;</p>
+      </li>
+      <li><b>Press Talk and say it</b>
+        <div class="talk"><button class="go" id="talk" type="button">Talk to the agent</button><span class="lstat" id="lstat" role="status"></span></div>
+      </li>
+      <li><b>Watch the panel on the right</b><span>The transcript appears as you talk. When you hang up, it shows what changed in the schedule.</span></li>
+    </ol>
     <div id="livelist" hidden></div>
-    <div class="exlab" id="exlab">Test conversations (10 of 10 did their job)</div>
+    <div class="exlab" id="exlab">Or read a test conversation (10 of 10 did their job)</div>
     <div class="exlist" id="exlist" role="group" aria-labelledby="exlab"></div>
   </div>
   <article class="callv" id="callv" aria-live="polite"><div class="empty">Pick a test conversation.</div></article>
@@ -327,6 +347,11 @@ function liveChanges(st){
   return out.length ? out : ['Nothing in the schedule changed'];
 }
 if (!D.public_key || !D.assistant_id){ btn.disabled = true; lstat.textContent = 'The live line is not switched on yet. The test conversations below work.'; }
+document.querySelector('.who').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-say]'); if (!b) return;
+  document.querySelectorAll('.who button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  document.getElementById('say').textContent = 'Say: \u201c' + b.dataset.say + '\u201d';
+});
 btn.addEventListener('click', async () => {
   if (live){ vapi && vapi.stop(); return; }
   btn.disabled = true; lstat.textContent = 'Connecting… allow the microphone.';
